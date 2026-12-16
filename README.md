@@ -1,12 +1,12 @@
-# Crestron TCP/IP Client (`CrestronTCPClient`)
+# Big Ass Fans Haiku (SenseME) Control for Crestron
 
-A persistent, auto-reconnecting TCP/IP socket client library for Crestron control processors, designed to prevent silent socket dropouts and simplify line-delimited or raw ASCII/hex IP device control in SIMPL+ and SIMPL Windows.
+Two-way local IP control and real-time feedback module for Big Ass Fans Haiku (SenseME) ceiling fans on Crestron control processors, built with SIMPL# and SIMPL+.
 
 ## Features
-- **Persistent Connection Management:** Automatically detects dropped sockets and handles clean reconnection backoff without hanging SIMPL+ threads.
-- **Thread-Safe Send & Receive:** Synchronized socket lifecycle and buffer handling for reliable two-way communication with IP-controlled AV gear (receivers, displays, DSPs, lighting hubs, and media players).
-- **Flexible Framing & Delimiters:** Supports delimiter-based message parsing (e.g., `\r`, `\n`, `\r\n`) as well as raw passthrough payloads.
-- **Real-Time Status & Diagnostics:** Exposes connection state feedback, socket status codes, and optional debug logging for troubleshooting in SIMPL Debugger.
+- **Local Network Control:** Direct LAN communication using the Haiku SenseME protocol—no cloud account required.
+- **Fan Control & Feedback:** Power, discrete speed levels, airflow direction, and Whoosh mode control with live state feedback.
+- **Integrated Light Control:** Dimming level, on/off control, and color temperature adjustment (on supported fixtures) with real-time feedback.
+- **SIMPL# Reliability:** Handles UDP/JSON command formatting, timing, and state parsing cleanly in C# to avoid timing issues in pure SIMPL+.
 
 ## Repository Structure
 - `src/` — SIMPL# C# library source code and Visual Studio solution/project files.
@@ -16,8 +16,11 @@ A persistent, auto-reconnecting TCP/IP socket client library for Crestron contro
 ## Installation
 1. Download the archive from the `simpl/` directory (or the [**Releases**](../../releases) tab).
 2. Extract the `.clz` and `.usp` files into your SIMPL Windows project directory (or your `Usrsplus` folder).
-3. Add the SIMPL+ TCP Client wrapper to your program, configure the target `IPAddress` and `Port`, and pulse `Connect` (or hold high for persistent auto-reconnect).
-4. See `docs/` or the module F1 help (`#HELP_BEGIN`) for full signal and parameter details.
+3. Add the Haiku module to your SIMPL Windows program, configure the fan's static IP address (or discovery parameters), and connect your fan/light signals.
+4. See `docs/` or the module F1 help (`#HELP_BEGIN`) for full parameter, input, and output signal documentation.
+
+## Disclaimer
+Tested against SenseME-compatible Haiku hardware. Provided as-is without warranty—please test thoroughly on your target system and **use at your own risk**.
 
 ## License
 Distributed under the MIT License. See `LICENSE` for details.
