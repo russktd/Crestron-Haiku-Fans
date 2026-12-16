@@ -1,0 +1,170 @@
+/*
+Dealer Name:  Koala T Design
+Programmer:  info@koalatdesign.com
+Comments:
+*/
+
+#SYMBOL_NAME "Haiku 3.0+ Direct TCP Controller"
+#CATEGORY "46" "HVAC"
+#DEFAULT_VOLATILE
+#ENABLE_STACK_CHECKING
+#ENABLE_TRACE
+
+#USER_SIMPLSHARP_LIBRARY "HaikuSimplSharp"
+
+#HELP_BEGIN
+================================================================================
+Haiku 3.0+ Direct TCP Controller (4-Series)
+================================================================================
+Direct local TCP/IP control and real-time two-way feedback for Big Ass Fans
+Haiku residential fans running firmware 3.0+ (Protobuf over SLIP, Port 31415).
+Uses a standalone, zero-dependency SIMPL# library (HaikuSimplSharp.clz).
+
+--------------------------------------------------------------------------------
+REQUIREMENTS & SETUP
+--------------------------------------------------------------------------------
+- Crestron 4-Series control processor.
+- Fan must be provisioned onto the local 2.4 GHz Wi-Fi network via Bluetooth
+  (BLE) using the Big Ass Fans mobile app.
+- Assign a static DHCP reservation to the fan and enter that IP in the
+  IP Address parameter.
+- Ensure TCP Port 31415 is reachable between the processor and the fan VLAN.
+
+--------------------------------------------------------------------------------
+INPUTS
+--------------------------------------------------------------------------------
+[Digital]
+  Connect               : Pulse to open the TCP connection to the fan.
+                          Automatically reconnects every 5 seconds if dropped.
+  Disconnect            : Pulse to close the TCP connection and stop retries.
+  Poll_Status           : Pulse to request a full state refresh from the fan.
+                          (Note: The fan pushes unsolicited updates automatically
+                          when controlled via handheld remote or mobile app.)
+  Fan_On / Fan_Off      : Pulse to turn the fan motor on or off.
+  Fan_Auto              : Pulse to place the fan into SenseME Auto mode.
+  Fan_Whoosh_On / Off   : Pulse to enable or disable Whoosh (natural breeze).
+  Fan_Reverse_On / Off  : Pulse to set rotation to Reverse (winter) or Forward.
+  Light_On / Light_Off  : Pulse to turn the light kit on or off.
+  Light_Auto            : Pulse to place the light kit into Auto mode.
+
+[Analog]
+  Set_Fan_Speed         : Direct fan speed (0d = Off, 1d to 7d = Speed 1-7).
+  Set_Light_Level       : Direct light brightness percentage (0d to 100d).
+
+--------------------------------------------------------------------------------
+OUTPUTS
+--------------------------------------------------------------------------------
+[Digital]
+  Connected_Fb          : High while TCP socket is connected to port 31415.
+  Fan_Is_On_Fb          : High when fan mode is On or Auto.
+  Fan_Is_Off_FB         : High when fan mode is Off.
+  Fan_Auto_Fb           : High when fan is in Auto mode.
+  Fan_Whoosh_Fb         : High when Whoosh mode is active.
+  Fan_Direction_Rev_Fb  : High when fan rotation is set to Reverse.
+  Fan_Direction_Fwd_FB  : High when fan rotation is set to Forward.
+  Light_Is_On_Fb        : High when light mode is On or Auto.
+  Light_Is_Off_Fb       : High when light mode is Off.
+  Light_Auto_Fb         : High when light is in Auto mode.
+  Occupied_Fb           : High when fan or light motion sensor detects occupancy.
+  Has_Light_Fb          : High if the fan reports a downlight or uplight module.
+                          (Can be tied to a touchpanel visibility join.)
+
+[Analog]
+  Fan_Speed_Fb          : Current fan speed (0d to 7d).
+  Light_Level_Fb        : Current light brightness percentage (0d to 100d).
+
+[Serial]
+  Fan_Name_Fb           : Room/device name configured in the Big Ass Fans app.
+
+--------------------------------------------------------------------------------
+PARAMETERS
+--------------------------------------------------------------------------------
+  IP Address            : IPv4 address of the Haiku fan (e.g., 192.168.1.50).
+#HELP_END
+
+DIGITAL_INPUT _Skip_, Connect, Disconnect, Poll_State, _SKIP_;
+DIGITAL_INPUT Fan_On, Fan_Off, Fan_Auto_On, _SKIP_;
+DIGITAL_INPUT Fan_Whoosh_On, Fan_Whoosh_Off, _SKIP_;
+DIGITAL_INPUT Fan_Direction_Fwd, Fan_Direction_Rev, _SKIP_;
+DIGITAL_INPUT Light_On, Light_Off, Light_Auto_On, _SKIP_;
+ANALOG_INPUT Set_Fan_Speed, Set_Light_Level;
+
+DIGITAL_OUTPUT _Skip_, Connected_Fb, Occupied_Fb, Has_Light_Fb, _SKIP_;
+DIGITAL_OUTPUT Fan_Is_On_Fb, Fan_Is_Off_FB, Fan_Auto_Fb, _SKIP_; 
+DIGITAL_OUTPUT Fan_Whoosh_Fb, Fan_Whoosh_Off_FB, _SKIP_;
+DIGITAL_OUTPUT Fan_Direction_Rev_Fb, Fan_Direction_Fwd_FB,_SKIP_;
+DIGITAL_OUTPUT Light_Is_On_Fb, Light_Is_Off_Fb, Light_Auto_Fb, _SKIP_;
+ANALOG_OUTPUT Fan_Speed_Fb, Light_Level_Fb;
+STRING_OUTPUT Fan_Name_Fb;
+
+STRING_PARAMETER Fan_IP_Address[16];
+
+HaikuFanClient _fan;
+
+CALLBACK FUNCTION HandleConnection(INTEGER isConnected)
+{
+    Connected_Fb = isConnected;
+}
+
+CALLBACK FUNCTION HandleNameUpdate(STRING name)
+{
+    Fan_Name_Fb = name;
+}
+
+CALLBACK FUNCTION HandleCapabilitiesUpdate(INTEGER hasLight)
+{
+    Has_Light_Fb = hasLight;
+}
+
+CALLBACK FUNCTION HandleStateUpdate(
+    INTEGER fanOn, INTEGER fanAuto, INTEGER fanSpeed,
+    INTEGER whooshOn, INTEGER reverseOn,
+    INTEGER lightOn, INTEGER lightAuto, INTEGER lightLevel,
+    INTEGER occupied)
+{
+    Fan_Is_On_Fb = fanOn;
+    Fan_Is_Off_FB = !fanOn;
+    Fan_Auto_Fb = fanAuto;
+    Fan_Whoosh_Fb = whooshOn;
+	Fan_Whoosh_Off_Fb = !whooshOn;
+    Fan_Direction_Rev_Fb = reverseOn;
+    Fan_Direction_Fwd_FB = !reverseOn;
+
+    Light_Is_On_Fb = lightOn;
+    Light_Is_Off_Fb = !lightOn;
+    Light_Auto_Fb = lightAuto;
+
+    Fan_Speed_Fb = fanSpeed;
+    Light_Level_Fb = lightLevel;
+    Occupied_Fb = occupied;
+}
+PUSH Connect           { _fan.Connect(); }
+PUSH Disconnect        { _fan.Disconnect(); }
+PUSH Poll_State        { _fan.PollState(); }
+
+PUSH Fan_On            { _fan.SetFanPower(1); }
+PUSH Fan_Off           { _fan.SetFanPower(0); }
+PUSH Fan_Auto_On       { _fan.SetFanAuto(); }
+
+PUSH Fan_Whoosh_On     { _fan.SetWhoosh(1); }
+PUSH Fan_Whoosh_Off    { _fan.SetWhoosh(0); }
+
+PUSH Fan_Direction_Fwd { _fan.SetReverse(0); }
+PUSH Fan_Direction_Rev { _fan.SetReverse(1); }
+
+PUSH Light_On          { _fan.SetLightPower(1); }
+PUSH Light_Off         { _fan.SetLightPower(0); }
+PUSH Light_Auto_On     { _fan.SetLightAuto(); }
+
+CHANGE Set_Fan_Speed   { _fan.SetFanSpeed(Set_Fan_Speed); }
+CHANGE Set_Light_Level { _fan.SetLightLevel(Set_Light_Level); }
+
+FUNCTION Main()
+{
+    WaitForInitializationComplete();
+    _fan.IpAddress = Fan_IP_Address;
+    RegisterDelegate(_fan, OnConnectionChanged, HandleConnection);
+    RegisterDelegate(_fan, OnStateUpdated, HandleStateUpdate);
+	RegisterDelegate(_fan, OnNameUpdated, HandleNameUpdate);
+	RegisterDelegate(_fan, OnCapabilitiesUpdated, HandleCapabilitiesUpdate);
+}
