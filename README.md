@@ -14,7 +14,7 @@ Two-way local IP control and real-time feedback module for Big Ass Fans Haiku (S
 - `docs/` — Module signal/parameter reference and build instructions.
 
 ## Installation
-1. Download the archive from the `simpl/` directory (or the [**Releases**](../../releases) tab).
+1. Download the archive from the [**Releases**](../../releases) tab).
 2. Extract the `.clz` and `.usp` files into your SIMPL Windows project directory (or your `Usrsplus` folder).
 3. Add the Haiku module to your SIMPL Windows program, configure the fan's static IP address (or discovery parameters), and connect your fan/light signals.
 4. See `docs/` or the module F1 help (`#HELP_BEGIN`) for full parameter, input, and output signal documentation.
